@@ -12,10 +12,20 @@ export const AuthContextProvider = ({children}) => {
             email: email,
             password: password,
         });
+
+
         if(error){
             console.error(`there was a problem signing up: ${error}`)
             return {success: false, error}   
         }
+
+          if (data?.user && data.user.identities && data.user.identities.length === 0) {
+        return {
+            success: false, 
+            error: { message: 'You already have an account! Please sign in instead.' }
+        }
+    }
+
         return {success: true, data}
     }
 
@@ -24,9 +34,11 @@ supabase.auth.getSession().then(({data: { session } }) => {
     setSession(session)
 });
 
-supabase.auth.onAuthStateChange((_event, session) => {
+const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
 setSession(session)
 })
+
+return () => subscription?.unsubscribe()
     }, [])
 
 
@@ -47,13 +59,14 @@ return {success: true, data}
 
     } catch(error){
         console.error(`There was an error loging in: ${error}`)
+        return { success: false, error}
     }
         }
 
 
     // sign out
-const signOut = () => {
-    const { error } = supabase.auth.signOut()
+const signOut = async () => {
+    const { error } = await supabase.auth.signOut()
     if(error){
         console.error(`unable to sign out: ${error}`)
     }

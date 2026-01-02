@@ -1,4 +1,4 @@
-import react, { useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { UserAuth } from "../context/AuthContext";
 
@@ -8,28 +8,59 @@ const [email, setEmail] = useState("")
 const [password, setPassword] = useState("")
 const [loading, setLoading] = useState(false)
 const [error, setError] = useState(false)
+const [emailSent, setEmailSent] = useState(false)
 
-const {session, signUpNewUser} = UserAuth()
+const {signUpNewUser} = UserAuth()
 const navigate = useNavigate()
+
+const handleReturningHome = (e) =>{
+  e.preventDefault()
+  navigate("/signin")
+}
+
 
 const handleSignup = async (e) => {
   e.preventDefault()
   setLoading(true)
+  setError(false)
 
   try {
     const results = await signUpNewUser(email, password)
     if(results.success){
-      navigate("/dashboard")
+      setEmailSent(true)
+    } else if (results.error) {
+      if (results.error.message?.includes('already registered') || 
+          results.error.message?.includes('already exists')) {
+        setError('You already have an account! Please sign in instead.')
+      } else {
+        setError(results.error.message || 'An error occurred during signup')
+      }
     }
 
+
   } catch (err) {
-    setError('an error occured', err)
+    setError('an error occured')
   } finally {
     setLoading(false)
   }
 
 }
 
+if (emailSent) {
+  return (
+    <div className="max-w-md m-auto pt-24">
+      <div className="flex flex-col items-center text-center pt-12">
+        <h2 className="font-bold pb-2">Please check your email for verification</h2>
+        <button 
+          className="mt-6 w-full"
+          onClick={handleReturningHome}
+        >
+          Return to sign in
+        </button>
+      </div>
+    </div>
+  )
+}
 
 return (
 <div>
@@ -58,6 +89,7 @@ return (
      className="mt-6 w-full"
      type="submit"
      disabled={loading}
+     
      >Sign up</button>
      {error && <p className="text-center text-red-600 pt-4">{error}</p>}
 

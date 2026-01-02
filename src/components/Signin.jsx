@@ -21,7 +21,11 @@ const handleSignin = async (e) => {
     if(results.success){
       navigate("/dashboard")
     } else if(!results.success){
-      setError('Email or password is wrong. Please try again')
+        if(results.error?.includes('Email not confirmed') || results.error?.includes('not confirmed')) {
+    setError('Please verify your email before signing in. Check your inbox!')
+  } else {
+    setError('Email or password is wrong. Please try again')
+  }
     }
 
   
